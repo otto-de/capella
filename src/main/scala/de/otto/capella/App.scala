@@ -20,14 +20,15 @@ import de.otto.capella.statestore.RocksDBConfig
 import de.otto.capella.statestore.RocksDBStateStore
 import de.otto.capella.statestore.StateStore
 import de.otto.capella.util.ExceptionUtil.stackTraceAsString
+import org.apache.commons.lang3.time.DurationFormatUtils
 import org.rocksdb.RocksDBException
 import ox.ExitCode
 import ox.Ox
 import ox.OxApp
-import ox.discard
 import ox.kafka.ConsumerSettings
 import ox.kafka.ConsumerSettings.AutoOffsetReset
 import ox.par
+import ox.pipe
 import ox.resilience.ResultPolicy
 import ox.resilience.RetryConfig
 import ox.resilience.retry
@@ -40,19 +41,23 @@ import scala.util.control.NonFatal
 
 object App extends OxApp, LazyLogging:
 
-    private def retrySchedule: Schedule = Schedule.fixedInterval(1.minute)
-
-    private def retryPolicy: ResultPolicy[Throwable, Unit] =
-        ResultPolicy.retryWhen:
-            case _: RocksDBException => false
-            case NonFatal(e) =>
-                logger.error("Nonfatal error occured, will try to recover:", e)
-                true
-            case _ => false
+    private def retryConfig: RetryConfig[Throwable, ExitCode] =
+        val retrySchedule: Schedule = Schedule.fixedInterval(1.minute)
+        val retryPolicy: ResultPolicy[Throwable, ExitCode] =
+            ResultPolicy.retryWhen:
+                case _: RocksDBException =>
+                    false
+                case NonFatal(e) =>
+                    logger.error("Nonfatal error occured, will try to recover:", e)
+                    true
+                case _ =>
+                    false
+        RetryConfig(retrySchedule, retryPolicy)
 
     override def run(args: Vector[String])(using Ox): ExitCode =
+        val startTime: Long = System.currentTimeMillis()
         try
-            retry(RetryConfig(retrySchedule, retryPolicy)):
+            retry(retryConfig):
                 supervised:
                     // Setup infra...
                     val cliConfig = CliConf(args)
@@ -60,7 +65,7 @@ object App extends OxApp, LazyLogging:
                     val cpuCount: Int = Runtime.getRuntime.availableProcessors()
 
                     val config: CapellaConfig = CapellaConfigFactory(cliConfig.capellaConfigFile.toOption)
-                    logger.info(s"Starting ${config.name} with $cpuCount CPUs...")
+                    logger.info(s"Starting Capella (${config.name}) with $cpuCount CPUs...")
 
                     val additionalKafkaProps: Map[ClusterName, Map[String, String]] =
                         AdditionalKafkaPropertiesLoader(cliConfig.capellaAdditionalKafkaProperties.toOption)
@@ -117,15 +122,24 @@ object App extends OxApp, LazyLogging:
                             Parallelism(cpuCount),
                             config.domain.logThroughput
                         )
-                    par(startHttpServer(), startAppWorkflow()).discard
-            ExitCode.Success
+                    par(startHttpServer(), startAppWorkflow())
+                        .pipe: _ =>
+                            logger.info(commonShutdownMessage(startTime))
+                            ExitCode.Success
         catch
+            case _: InterruptedException =>
+                logger.info(commonShutdownMessage(startTime))
+                ExitCode.Failure(0)
             case ex: RocksDBException =>
-                logger.error(s"Capella is shutting down due to a database error: ${ex.stackTraceAsString}")
+                logger.error(s"${commonShutdownMessage(startTime)} due to a database error: ${ex.stackTraceAsString}")
                 ExitCode.Failure(10)
             case ex =>
-                logger.error(s"Capella is shutting down due to a serious error: ${ex.stackTraceAsString}")
+                logger.error(s"${commonShutdownMessage(startTime)} due to a serious error: ${ex.stackTraceAsString}")
                 ExitCode.Failure(1)
+
+    private def commonShutdownMessage(startTime: Long): String =
+        val upTime = DurationFormatUtils.formatDuration(System.currentTimeMillis() - startTime, "d'd' H'h' m'm' s's'")
+        s"Capella has been shut down after $upTime"
 
     private def acquireRocksDbStateStore(dbConfig: RocksDBConfig, dbPath: String): RocksDBStateStore =
         RocksDBStateStore(dbConfig, dbPath)
