@@ -110,7 +110,7 @@ object KafkaSink extends LazyLogging:
                         producerRecords.foreach(publishChannel.send)
                         offsets.foreach(committerChannel.send)
                     .mapStateful(0): (cnt, _) =>
-                        if cnt % 1000 == 0 then
+                        if cnt > 0 && cnt % 1000 == 0 then
                             logger.info("Published and committed 1000 batches of codomain messages to Kafka")
                         (cnt + 1, ())
                     .runDrain()
