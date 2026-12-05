@@ -55,7 +55,6 @@ class AppTest extends AnyFlatSpec, Matchers, Diagrams, EmbeddedKafka, BeforeAndA
 
         // fill source topics (books and authors)
         publishToKafka(mediaTopic, TestData.setupBookIdEasy.toString, TestData.setupBookEasy.toJson.toPrettyString)
-        sleep(200.millis)
         publishToKafka(
             authorsTopic,
             TestData.setupAuthorIdTolkien.toString,
@@ -76,7 +75,6 @@ class AppTest extends AnyFlatSpec, Matchers, Diagrams, EmbeddedKafka, BeforeAndA
             TestData.setupAuthorIdFeynman.toString,
             TestData.setupAuthorFeynman.toJson.toPrettyString
         )
-        sleep(200.millis)
         publishToKafka(mediaTopic, TestData.setupBookIdNile.toString, TestData.setupBookNile.toJson.toPrettyString)
         publishToKafka(
             mediaTopic,
