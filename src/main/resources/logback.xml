@@ -8,4 +8,6 @@
     <root level="INFO">
         <appender-ref ref="STDOUT" />
     </root>
+    <logger name="ox.kafka.KafkaFlow$" level="OFF"/>
+    <logger name="ox.kafka.KafkaConsumerWrapper$" level="OFF"/>
 </configuration>
