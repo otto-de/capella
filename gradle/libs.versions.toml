@@ -3,7 +3,7 @@
 commons-io = "2.22.0"
 commons-lang = "3.22.0"
 embeddedkafka = "4.4.0"
-jackson = "2.22.4"
+jackson = "2.23.0"
 jolt = "1.3.0"
 jsonpath = "3.0.0"
 junit = "3.2.19.0"
