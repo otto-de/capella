@@ -20,3 +20,6 @@ enum StateStoreSection:
     /** Section where the flat-structured codomain messages are persisted (staging area).
       */
     case STA
+
+    /** Run that last processed each outgoing value. */
+    case COD_RUN
