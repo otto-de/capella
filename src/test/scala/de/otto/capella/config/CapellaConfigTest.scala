@@ -11,6 +11,7 @@ import de.otto.capella.headerpropagation.GenerateTimestamp
 import de.otto.capella.headerpropagation.GenerateUUID
 import org.scalatest.flatspec.AnyFlatSpec
 import org.scalatest.matchers.should.Matchers
+import pureconfig.module.yaml.*
 
 import scala.concurrent.duration.*
 
@@ -66,6 +67,7 @@ class CapellaConfigTest extends AnyFlatSpec, Matchers:
         relBC.asInstanceOf[ManyToOne].refFromManyToOnePath.getPath shouldEqual JsonPath.compile("$.top.key").getPath
 
         val codomain = config.codomain
+        codomain.filterUnchanged shouldBe true
         codomain.deduplication.get.batchSize shouldEqual 20
         codomain.deduplication.get.batchingDuration shouldEqual 30.seconds
         codomain.filtering.map(_.filterPaths.head.getPath) shouldEqual Some(
@@ -91,3 +93,11 @@ class CapellaConfigTest extends AnyFlatSpec, Matchers:
         config.rocksDB.cacheSizeMb shouldEqual 512L
         config.rocksDB.writeBufferSizeMb shouldEqual 64L
         config.rocksDB.bestEffortsRecovery shouldEqual true
+
+    it should "allow unchanged codomain values to be published" in:
+        val yaml = """filter-unchanged: false
+                     |kafka:
+                     |  cluster: test-cluster
+                     |  topic: output
+                     |""".stripMargin
+        YamlConfigSource.string(yaml).loadOrThrow[CodomainConfig].filterUnchanged shouldBe false
