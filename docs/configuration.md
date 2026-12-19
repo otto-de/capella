@@ -219,6 +219,12 @@ kafka-clusters:
   - default: false
 
 ### `codomain`
+- attribute `filter-unchanged` (optional boolean, default `true`)
+  - For each ID, skip consecutive equal JSON values after transformation and before generating headers.
+    Object field order is ignored. Array order matters. Deletions are always forwarded.
+  - The first value per ID after startup is always forwarded. The state store is written before Kafka delivery,
+    so a value left by an earlier run may still need to be published.
+  - Set `filter-unchanged: false` to publish every computed value. Input ID batching is configured independently.
 - subsection [`deduplication`](#codomaindeduplication)
   - To reduce the amount of codomain message updates, they can be deduplicated in batches. 
   - optional

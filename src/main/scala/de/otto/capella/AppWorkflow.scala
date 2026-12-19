@@ -56,7 +56,7 @@ object AppWorkflow:
             .inlineDomainMessages(relationConfigs, stateStore, parallelism)
             .filterCodomainMessages(codomainConfig.filtering, parallelism)
             .transformCodomainMessages(codomainConfig.transformation, parallelism)
-            .persistCodomainMessages(stateStore)
+            .persistCodomainMessages(stateStore, codomainConfig.filterUnchanged)
             .propagateHeaders(codomainConfig.headerPropagationConfigs)
             .emitCodomainMessages(
                 KafkaSinkSettings(

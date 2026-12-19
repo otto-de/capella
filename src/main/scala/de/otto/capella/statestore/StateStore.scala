@@ -12,6 +12,9 @@ trait StateStore:
 
     def get(key: String): Option[Array[Byte]]
 
+    /** Return one result per key in request order, including missing keys. */
+    def getBatch(keys: Seq[String]): Seq[Option[Array[Byte]]] = keys.map(get)
+
     def put(key: String, value: Array[Byte]): Unit
 
     def delete(key: String): Unit

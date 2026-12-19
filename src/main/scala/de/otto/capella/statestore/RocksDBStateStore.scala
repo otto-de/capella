@@ -109,6 +109,14 @@ class RocksDBStateStore(config: RocksDBConfig, path: String) extends StateStore,
         runBlocking:
             Option(db.get(key.getBytes(StandardCharsets.UTF_8)))
 
+    override def getBatch(keys: Seq[String]): Seq[Option[Array[Byte]]] =
+        import scala.jdk.CollectionConverters.*
+        if keys.isEmpty then Seq.empty
+        else
+            val encoded = keys.map(_.getBytes(StandardCharsets.UTF_8))
+            runBlocking:
+                db.multiGetAsList(encoded.asJava).asScala.iterator.map(Option(_)).toVector
+
     override def put(key: String, value: Array[Byte]): Unit =
         runBlocking:
             db.put(key.getBytes(StandardCharsets.UTF_8), value)
