@@ -7,6 +7,7 @@ import de.otto.capella.headerpropagation.HeaderPropagationConfig
 import de.otto.capella.headerpropagation.HeaderPropagationConfigs
 import de.otto.capella.transformation.CodomainTransformationConfig
 import pureconfig.ConfigReader
+import pureconfig.generic.semiauto.deriveReader
 
 case class CodomainConfig(
     deduplication: Option[CodomainDeduplicationConfig],
@@ -15,8 +16,12 @@ case class CodomainConfig(
     headerPropagation: Option[Seq[HeaderPropagationConfig]],
     kafka: KafkaSinkConfig,
     logSentMessages: Option[Boolean],
-    logThroughput: Option[Boolean]
-) derives ConfigReader:
+    logThroughput: Option[Boolean],
+    filterUnchanged: Boolean = true
+):
     def headerPropagationConfigs: Option[HeaderPropagationConfigs] =
         headerPropagation.fold(None): hp =>
             if hp.isEmpty then None else Some(HeaderPropagationConfigs(hp))
+
+object CodomainConfig:
+    given ConfigReader[CodomainConfig] = deriveReader[CodomainConfig]
