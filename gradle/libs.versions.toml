@@ -19,7 +19,7 @@ scalalogging = "3.9.6"
 scalatest = "3.2.20"
 scallop = "6.0.1"
 slf4j = "2.0.20"
-tapir = "1.13.33"
+tapir = "1.14.5"
 
 [libraries]
 
